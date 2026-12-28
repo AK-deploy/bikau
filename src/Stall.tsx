@@ -98,7 +98,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
 
   const chat = useGossip(s.things, s.gossip, ready && !looking && !thing && !live && !sharing, talk, id => stage.current?.glanceAt(id), id => stage.current?.mood(id, 'calm'))
   useBand(s.things, ready && s.state !== 'failed', !!chat || !!thing || !!live)
-  const pinned = s.holds.filter(h => h.state === 'held'), earned = s.things.reduce((a, t) => a + (t.sold ? split(t.sold.price).owner : 0), 0)
+  const pinned = s.holds.filter(h => h.state === 'held').sort((a, b) => a.price - b.price), above = (h: Hold) => pinned.filter(x => x.thing === h.thing && x.price > h.price).length, earned = s.things.reduce((a, t) => a + (t.sold ? split(t.sold.price).owner : 0), 0)
   const last = haggle?.lines.filter(l => l.by === 'thing').at(-1), mine = haggle?.lines.filter(l => l.by === 'buyer').at(-1)
   // Its sticker is also a button: tapping it takes the thing at the price it wants now.
   const say = useMutation(api.haggles.say)
@@ -121,7 +121,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
         <At key={t.id} id={t.id} spot="star" className={t.id === picked ? 'front' : chat?.id === t.id || (live && live.thing !== t.id) ? 'hush' : ''}><Star price={live?.thing === t.id ? live.price : shown(t)} color={t.id === picked ? 'pink' : COLORS[t.n % 3]} label={owner ? `Change the ${t.name}` : t.id === picked ? `Take it at ${rupees(shown(t))}` : `Haggle with the ${t.name}`} onClick={() => star(t)} /></At>
       ))}
       {ready && !sharing && pinned.map((h, i) => (!thing || thing.id === h.thing) && !s.things.find(t => t.id === h.thing)?.sold && (
-        <At key={h.id} id={h.thing} spot="pin" className={`p${i % 3}`}><button className="note" onClick={() => pick(h.thing)}><b>{h.mine ? 'You' : h.who}</b> {rupees(h.price)}</button></At>
+        <At key={h.id} id={h.thing} spot="pin" n={above(h)} className={`p${i % 3}`}><button className="note" onClick={() => pick(h.thing)}><b>{h.mine ? 'You' : h.who}</b> {rupees(h.price)}</button></At>
       ))}
       {ready && !sharing && s.things.map(t => t.sold && (!thing || thing.id === t.id) && (
         <At key={t.id} id={t.id} spot="heart">{thing && t.goodbye ? <p className="letter">{t.goodbye}</p> : <span className="sold">Sold</span>}</At>

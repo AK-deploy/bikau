@@ -4,7 +4,7 @@ import { Stage, type Actor } from './stage'
 import { speak } from './voice'
 
 type Spot = 'star' | 'say' | 'pin' | 'heart'
-type Pinned = { el: HTMLElement; id: string; spot: Spot; w: number; h: number }
+type Pinned = { el: HTMLElement; id: string; spot: Spot; n: number; w: number; h: number }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Owns the canvas and keeps HTML words standing beside the things they belong to. */
@@ -31,7 +31,7 @@ export function useStage(w: number, h: number, photo: string | null, actors: Act
           if (q.x1 < 10 || q.x0 > vw - 10) on = 0
           st.transform = `translate(${x}px,${y}px) scale(${on * k})`; st.opacity = String(on * (1 - Math.min(1, q.gone * 5))); st.visibility = on < 0.05 || q.gone > 0.2 ? 'hidden' : 'visible'; continue
         }
-        if (p.spot === 'pin') { x = Math.min(vw - wide - 8, Math.max(8, (q.x0 + q.x1) / 2 - wide / 2)); y = Math.min(vh - low.current - tall - 8, Math.max(top.current, q.y1 - tall * 0.6)); st.transform = `translate(${x}px,${y}px)`; st.opacity = '1'; continue }
+        if (p.spot === 'pin') { x = Math.min(vw - wide - 8, Math.max(8, (q.x0 + q.x1) / 2 - wide / 2)); y = Math.min(vh - low.current - tall - 8, Math.max(top.current, q.y1 - tall * 0.6)) - p.n * tall * 0.86; st.transform = `translate(${x}px,${y}px)`; st.opacity = '1'; continue }
         if (p.spot === 'heart') { st.transform = `translate(${Math.min(vw - wide - 12, Math.max(12, q.mouth.x - wide / 2))}px,${Math.min(vh - low.current - tall - 10, Math.max(top.current, q.mouth.y - q.eye * 0.8 - tall / 2))}px)`; st.opacity = String(Math.min(1, Math.max(0, q.gone * 3 - 1.6))); continue }
         // Speech: over the eyes if there is room, else under the mouth, never off the screen.
         const over = q.brow.y - tall - 20, under = q.mouth.y + q.eye * 0.7 + 14, up = over >= top.current || under + tall > vh - low.current - 8
@@ -47,12 +47,12 @@ export function useStage(w: number, h: number, photo: string | null, actors: Act
   useEffect(() => { stage.current?.setActors(actors) }, [actors, ready])
 
   /** Words that belong to a thing. */
-  const At = useCallback(function At({ id, spot, children, className, style }: { id: string; spot: Spot; children: ReactNode; className?: string; style?: CSSProperties }) {
+  const At = useCallback(function At({ id, spot, n = 0, children, className, style }: { id: string; spot: Spot; n?: number; children: ReactNode; className?: string; style?: CSSProperties }) {
     const el = useRef<HTMLDivElement>(null)
     useLayoutEffect(() => {
-      const e = el.current!, p: Pinned = { el: e, id, spot, w: e.offsetWidth, h: e.offsetHeight }, ro = new ResizeObserver(() => { p.w = e.offsetWidth; p.h = e.offsetHeight })
+      const e = el.current!, p: Pinned = { el: e, id, spot, n, w: e.offsetWidth, h: e.offsetHeight }, ro = new ResizeObserver(() => { p.w = e.offsetWidth; p.h = e.offsetHeight })
       ro.observe(e); pins.current.add(p); return () => { ro.disconnect(); pins.current.delete(p) }
-    }, [id, spot])
+    }, [id, spot, n])
     return <div ref={el} className={`at at-${spot} ${className ?? ''}`} style={{ opacity: 0, ...style }}>{children}</div>
   }, [])
 
