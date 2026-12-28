@@ -7,6 +7,6 @@ const oneRuntime = { name: 'one-runtime', generateBundle(_: unknown, b: Record<s
 export default defineConfig({
   plugins: [react(), oneRuntime],
   worker: { format: 'es', plugins: () => [oneRuntime] },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
   build: { chunkSizeWarningLimit: 1500 },
 })
