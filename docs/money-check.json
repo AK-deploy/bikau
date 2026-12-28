@@ -1,0 +1,138 @@
+{
+ "date": "2026-12-28",
+ "passed": "13 of 13",
+ "checks": [
+  {
+   "name": "The full price buys it at once",
+   "ok": true,
+   "saw": [
+    "charged"
+   ]
+  },
+  {
+   "name": "Two buyers can both have money on one thing",
+   "ok": true,
+   "saw": [
+    "held",
+    "held"
+   ]
+  },
+  {
+   "name": "Only the owner can sell",
+   "ok": true,
+   "saw": "NO: not yours"
+  },
+  {
+   "name": "The owner says no: the money goes back",
+   "ok": true,
+   "saw": [
+    "returned"
+   ]
+  },
+  {
+   "name": "A buyer can take their money back",
+   "ok": true,
+   "saw": [
+    "returned"
+   ]
+  },
+  {
+   "name": "A stranger cannot",
+   "ok": true,
+   "saw": "NO: gone"
+  },
+  {
+   "name": "A declined card holds nothing, and the next one works",
+   "ok": true,
+   "saw": [
+    false,
+    true
+   ]
+  },
+  {
+   "name": "One buyer cannot pin money twice",
+   "ok": true,
+   "saw": "NO: already pinned"
+  },
+  {
+   "name": "Selling charges one and gives the other back",
+   "ok": true,
+   "saw": [
+    "charged",
+    "returned"
+   ]
+  },
+  {
+   "name": "Nobody can pay for a sold thing",
+   "ok": true,
+   "saw": "NO: sold"
+  },
+  {
+   "name": "Two Sell taps at once charge only one buyer",
+   "ok": true,
+   "saw": [
+    "returned",
+    "charged"
+   ]
+  },
+  {
+   "name": "A forged Stripe message is refused",
+   "ok": true,
+   "saw": 400
+  },
+  {
+   "name": "Stripe agrees with every hold we show",
+   "ok": true,
+   "saw": [
+    {
+     "ours": "held",
+     "stripe": "requires_capture",
+     "amount": 530,
+     "same": true
+    },
+    {
+     "ours": "returned",
+     "stripe": "canceled",
+     "amount": 4000,
+     "same": true
+    },
+    {
+     "ours": "charged",
+     "stripe": "succeeded",
+     "amount": 2200,
+     "same": true
+    },
+    {
+     "ours": "returned",
+     "stripe": "canceled",
+     "amount": 5800,
+     "same": true
+    },
+    {
+     "ours": "returned",
+     "stripe": "canceled",
+     "amount": 8000,
+     "same": true
+    },
+    {
+     "ours": "charged",
+     "stripe": "succeeded",
+     "amount": 5800,
+     "same": true
+    },
+    {
+     "ours": "returned",
+     "stripe": "canceled",
+     "amount": 2200,
+     "same": true
+    },
+    {
+     "ours": "charged",
+     "stripe": "succeeded",
+     "amount": 3500,
+     "same": true
+    }
+   ]
+  }
+ ]
+}

@@ -64,6 +64,7 @@ export class Stage {
       }
     }
     for (const id of [...this.bodies.keys()]) if (!list.some(a => a.id === id)) this.bodies.delete(id)
+    if (this.free && !this.held) this.aim = this.clamp({ ...this.aim, s: this.wide().s, x: this.drift ? this.aim.x : this.wide().x })
   }
   mood(id: string, m: Mood | 'calm') { const b = this.bodies.get(id); if (b) { b.mood = m; if (m === 'shocked' || m === 'laughing') b.hopV = 260 } }
   mouth(id: string, open: number) { const b = this.bodies.get(id); if (b) { if (open > b.talkTo + 0.3) b.leanV += (Math.random() - 0.5) * 0.7; b.talkTo = open } }
@@ -74,14 +75,22 @@ export class Stage {
   visit(id: string | null) { this.focus = id; this.free = !id; this.reaim() }
   home(now = false) { this.focus = null; this.free = true; this.aim = this.wide(); if (now) { this.cam = { ...this.aim }; this.vel = { x: 0, y: 0, s: 0 } } }
   /** Nudges the wide view so a talking thing is on screen, without zooming in. */
-  glanceAt(id: string) { const b = this.bodies.get(id); if (b && this.free && !this.held) { this.aim = this.clamp({ x: (b.a.box.x0 + b.a.box.x1) / 2, y: (b.a.box.y0 + b.a.box.y1) / 2, s: this.wide().s }) } }
+  glanceAt(id: string) {
+    const b = this.bodies.get(id); if (!b || !this.free || this.held || this.drift) return
+    const c = this.wide(), hw = this.vw / 2 / c.s, m = 20 / c.s, { x0, x1 } = b.a.box, at = Math.abs(this.aim.x - c.x) * c.s < 4 || x1 - x0 > hw * 2 ? c.x : this.aim.x
+    this.aim = this.clamp({ x: Math.max(x1 + m - hw, Math.min(x0 - m + hw, at)), y: c.y, s: c.s })
+  }
   cut(c: Cam) { this.cam = { ...c }; this.aim = { ...c }; this.vel = { x: 0, y: 0, s: 0 }; this.free = false }
   get size() { return { w: this.vw, h: this.vh } }
   camera() { return { ...this.cam } }
 
   private wide(): Cam {
-    const s = Math.max(this.vw / this.w, this.vh / this.h) * 1.015
-    return this.clamp({ x: this.w / 2, y: this.h / 2, s })
+    const cover = Math.max(this.vw / this.w, this.vh / this.h) * 1.015, on = [...this.bodies.values()].filter(b => b.a.awake).map(b => b.a.box)
+    if (!on.length) return this.clamp({ x: this.w / 2, y: this.h / 2, s: cover })
+    // Fill the screen with the photo, but step back a little if that would cut a thing off at the side.
+    const x0 = Math.min(...on.map(b => b.x0)), x1 = Math.max(...on.map(b => b.x1)), fit = (this.vw * 0.95) / (x1 - x0)
+    const s = fit > cover * 0.8 ? Math.min(cover, fit) : cover, half = this.vw / 2 / s, edge = (this.vw * 0.02) / s
+    return this.clamp({ x: fit > cover * 0.8 ? Math.min(Math.max(this.w / 2, x1 + edge - half), x0 - edge + half) : this.w / 2, y: this.h / 2, s })
   }
   private reaim() {
     const b = this.focus ? this.bodies.get(this.focus) : null
@@ -137,7 +146,7 @@ export class Stage {
     const b = this.bodies.get(id); if (!b) return null
     const q = b.a.box, z = this.lift(b), p0 = this.screen(q.x0, q.y0, z), p1 = this.screen(q.x1, q.y1, z), f = b.a.face, m = this.screen(f.mouth.x, f.mouth.y, z), e = this.screen((f.left.x + f.right.x) / 2, Math.min(f.left.y, f.right.y) - f.eye / 2, z)
     const re = this.screen(f.right.x, f.right.y, z)
-    return { temple: re.x, x0: p0.x, y0: p0.y - b.hop * p0.s, x1: p1.x, y1: p1.y, mouth: m, brow: e, awake: ease((this.time() - b.born) / 0.5), gone: b.gone, eye: f.eye * p0.s }
+    return { temple: re.x, cheek: this.screen(f.left.x, f.left.y, z).x, x0: p0.x, y0: p0.y - b.hop * p0.s, x1: p1.x, y1: p1.y, mouth: m, brow: e, awake: ease((this.time() - b.born) / 0.5), gone: b.gone, eye: f.eye * p0.s }
   }
   private time() { return this.clock ? this.clock() : performance.now() / 1000 }
 
@@ -183,8 +192,12 @@ export class Stage {
     g.fillStyle = '#1b1a7a'; g.fillRect(0, 0, this.vw, this.vh)
     if (!this.photo) return
     const o = this.screen(0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(this.photo, o.x, o.y, this.w * o.s, this.h * o.s)
-    const foot = o.y + this.h * o.s
-    if (foot < this.vh) { g.save(); g.translate(o.x, foot * 2 - o.y); g.scale(1, -1); g.drawImage(this.photo, 0, 0, this.w * o.s, this.h * o.s); g.restore() } // past the edge: the photo mirrored, in the dark
+    const foot = o.y + this.h * o.s, side = o.x + this.w * o.s
+    const flip = (x: number, y: number, sx: number, sy: number) => { g.save(); g.translate(x, y); g.scale(sx, sy); g.drawImage(this.photo!, 0, 0, this.w * o.s, this.h * o.s); g.restore() }
+    if (foot < this.vh) flip(o.x, foot * 2 - o.y, 1, -1) // past an edge: the photo, mirrored
+    if (o.y > 0) flip(o.x, o.y, 1, -1)
+    if (o.x > 0) flip(o.x, o.y, -1, 1)
+    if (side < this.vw) flip(side * 2 - o.x, o.y, -1, 1)
     const list = [...this.bodies.values()].sort((a, b) => (b.a.box.x1 - b.a.box.x0) * (b.a.box.y1 - b.a.box.y0) - (a.a.box.x1 - a.a.box.x0) * (a.a.box.y1 - a.a.box.y0) + (a.focus - b.focus) * 1e9)
     for (const b of list) {
       if (!b.parts || (b.a.mask ?? null) !== b.maskUrl) this.build(b)

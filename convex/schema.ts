@@ -56,6 +56,8 @@ export default defineSchema({
   }).index('by_thing_buyer', ['thing', 'buyer']).index('by_stall', ['stall']),
 
   holds: defineTable({
+    // Paid the full sticker price: nobody has to say yes, so it is charged at once.
+    full: v.optional(v.boolean()),
     thing: v.id('things'), stall: v.id('stalls'), haggle: v.id('haggles'), buyer: v.string(), who: v.string(),
     price: v.number(),
     // Mirrors the Stripe PaymentIntent: starting, held (requires_capture), charged (succeeded), returned (canceled), failed.

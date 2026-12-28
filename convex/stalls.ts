@@ -171,3 +171,14 @@ export const makeSample = internalMutation({
     await ctx.db.patch(s._id, { slug: a.as, state: 'open' })
   },
 })
+
+/** Puts a sample back to its first morning: nothing sold, nobody haggling. */
+export const freshen = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const s = await bySlug(ctx, slug); if (!s || !DEMOS.has(slug)) throw new ConvexError('no')
+    for (const t of await thingsOf(ctx, s._id)) await ctx.db.patch(t._id, { sold: undefined, goodbye: undefined })
+    for (const h of await ctx.db.query('holds').withIndex('by_stall', q => q.eq('stall', s._id)).collect()) await ctx.db.delete(h._id)
+    for (const h of await ctx.db.query('haggles').withIndex('by_stall', q => q.eq('stall', s._id)).collect()) await ctx.db.delete(h._id)
+  },
+})

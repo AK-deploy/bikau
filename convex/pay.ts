@@ -21,14 +21,14 @@ export const hold = action({
   args: { key: v.string(), haggle: v.id('haggles'), who: v.string(), card: v.union(v.literal('test'), v.literal('declined'), v.literal('mine')) },
   handler: async (ctx, a): Promise<{ url: string | null; ok: boolean }> => {
     if (a.card !== 'mine' && !testMode()) throw new ConvexError('real cards only')
-    const h: { id: Id<'holds'>; slug: string; name: string; price: number } = await ctx.runMutation(internal.holds.start, { key: a.key, haggle: a.haggle, who: a.who })
+    const h: { id: Id<'holds'>; slug: string; name: string; price: number; full: boolean } = await ctx.runMutation(internal.holds.start, { key: a.key, haggle: a.haggle, who: a.who })
     const common = { capture_method: 'manual' as const, description: `Bikau: ${h.name}`, metadata: { hold: h.id, stall: h.slug, bikau_fee_percent: String(FEE_PERCENT) } }
     try {
       if (a.card === 'mine') {
         const s = await stripe().checkout.sessions.create({
           mode: 'payment', payment_intent_data: common, metadata: { hold: h.id }, client_reference_id: h.id,
           line_items: [{ quantity: 1, price_data: { currency: CURRENCY, unit_amount: paise(h.price), product_data: { name: h.name } } }],
-          custom_text: { submit: { message: 'Held, not charged. You get it back if the owner says no.' } },
+          custom_text: { submit: { message: h.full ? 'Charged now. It is yours.' : 'Held, not charged. You get it back if the owner says no.' } },
           success_url: `${site()}/${h.slug}?paid={CHECKOUT_SESSION_ID}`, cancel_url: `${site()}/${h.slug}?back=${h.id}`,
         }, { idempotencyKey: `session-${h.id}` })
         await ctx.runMutation(internal.holds.waiting, { hold: h.id, session: s.id })
@@ -97,9 +97,13 @@ export const charge = internalAction({
       const p = await stripe().paymentIntents.capture(c.intent, {}, { idempotencyKey: `capture-${hold}` })
       if (p.status !== 'succeeded') throw new Error('capture ended as ' + p.status)
     } catch (e) {
-      console.error('charge failed', e instanceof Error ? e.message : e)
-      await ctx.runMutation(internal.holds.unlock, { hold })
-      throw new ConvexError('not charged')
+      // A lost answer is not a failed charge: ask Stripe before putting the thing back on sale.
+      const now = await stripe().paymentIntents.retrieve(c.intent).catch(() => null)
+      if (now?.status !== 'succeeded') {
+        console.error('charge failed', e instanceof Error ? e.message : e)
+        await ctx.runMutation(internal.holds.unlock, { hold })
+        throw new ConvexError('not charged')
+      }
     }
     const others: Id<'holds'>[] = await ctx.runMutation(internal.holds.charged, { hold })
     await Promise.all(others.map(o => ctx.runAction(internal.pay.giveBack, { hold: o })))

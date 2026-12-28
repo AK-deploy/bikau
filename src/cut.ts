@@ -25,7 +25,7 @@ export function clean(m: Mask, on: { x: number; y: number }): Mask | null {
   if (!r.size.length) return null
   const biggest = r.size.indexOf(Math.max(...r.size)), at = r.label[Math.min(h - 1, Math.max(0, Math.round(on.y))) * w + Math.min(w - 1, Math.max(0, Math.round(on.x)))]
   const keep = new Set([biggest]); if (at >= 0) keep.add(at)
-  r.size.forEach((n, i) => { if (n > r.size[biggest] * 0.12) keep.add(i) })
+  r.size.forEach((n, i) => { if (n > r.size[biggest] * 0.35) keep.add(i) })
   for (let p = 0; p < w * h; p++) if (out[p] && !keep.has(r.label[p])) out[p] = 0
   const holes = regions({ w, h, a: out }, 0), edge = new Set<number>()
   for (let x = 0; x < w; x++) { edge.add(holes.label[x]); edge.add(holes.label[(h - 1) * w + x]) }

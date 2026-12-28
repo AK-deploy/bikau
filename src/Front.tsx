@@ -27,7 +27,7 @@ export function Front() {
 
   const meet = useCallback(async (id: string | null) => {
     if (!id || busy || !s) return
-    const t = s.things.find(x => x.id === id); if (!t) return
+    const t = s.things.find(x => x.id === id); if (!t?.awake) return
     unlock(); stage.current?.jump(id); stage.current?.visit(id); setBusy(true)
     try { go(`/${await copy({ slug: 'van', key: KEY })}?meet=${t.n}`) } catch (e) { setOops(why(e)); setBusy(false); stage.current?.home() }
   }, [busy, s, copy, stage])
@@ -37,8 +37,8 @@ export function Front() {
     <main className="view front" data-ready={ready || undefined}>
       <canvas ref={ref} className="stage" aria-hidden="true" />
       <header><a className="logo" href="/">Bikau</a><Mute /></header>
-      {ready && !busy && s?.things.filter(t => !t.never).map(t => (
-        <At key={t.id} id={t.id} spot="star"><Star price={t.ask} color={COLORS[t.n % 3]} label={`Haggle with the ${t.name}`} onClick={() => meet(t.id)} /></At>
+      {ready && !busy && s?.things.filter(t => !t.never && t.awake && !t.sold).map(t => (
+        <At key={t.id} id={t.id} spot="star" className={line?.id === t.id ? 'hush' : ''}><Star price={t.ask} color={COLORS[t.n % 3]} label={`Haggle with the ${t.name}`} onClick={() => meet(t.id)} /></At>
       ))}
       {ready && !busy && line && <At key={line.key} id={line.id} spot="say"><Bubble quiet>{line.says}</Bubble></At>}
       <section className="pitch">

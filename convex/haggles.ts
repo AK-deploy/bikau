@@ -5,7 +5,7 @@ import type { Id } from './_generated/dataModel'
 import { internalMutation, internalQuery, mutation, type QueryCtx } from './_generated/server'
 import { hash } from './keys'
 import { limiter, reserve } from './limits'
-import { bySlug, floorOf } from './stalls'
+import { DEMOS, bySlug, floorOf } from './stalls'
 
 const rivalFor = async (ctx: QueryCtx, thing: Id<'things'>, buyer: string) =>
   Math.max(0, ...(await ctx.db.query('holds').withIndex('by_thing', q => q.eq('thing', thing)).collect()).filter(h => h.state === 'held' && h.buyer !== buyer).map(h => h.price)) || undefined
@@ -16,7 +16,7 @@ export const say = mutation({
   handler: async (ctx, { slug, key, thing, words, offer }) => {
     const stall = await bySlug(ctx, slug), t = await ctx.db.get(thing)
     if (!stall || !t || t.stall !== stall._id) throw new ConvexError('gone')
-    if (stall.state !== 'open') throw new ConvexError('shut')
+    if (stall.state !== 'open' || DEMOS.has(slug)) throw new ConvexError('shut') // samples are only ever sold from copies
     if (t.sold) throw new ConvexError('sold')
     if (!t.awake) throw new ConvexError('asleep')
     const clean = words.replace(/\s+/g, ' ').trim().slice(0, 280)

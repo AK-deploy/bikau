@@ -28,7 +28,7 @@ header > *, .right > * { pointer-events: auto }
 /* Words that live beside a thing. Placed by the canvas, every frame. */
 .at { position: absolute; left: 0; top: 0; z-index: 3; will-change: transform; pointer-events: none }
 .at > * { pointer-events: auto }
-.at-star { z-index: 2 } .at-star.front { z-index: 8 } .at-say { z-index: 5; pointer-events: none } .at-say > * { pointer-events: none; animation: speak .22s cubic-bezier(.3, 1.7, .5, 1) }
+.at-star { z-index: 2 } .at-star.front { z-index: 8 } .at-star .star { transition: scale .18s } .at-star.hush .star { scale: 0; pointer-events: none } .at-say { z-index: 5; pointer-events: none } .at-say > * { pointer-events: none; animation: speak .22s cubic-bezier(.3, 1.7, .5, 1) }
 @keyframes speak { from { scale: .5; opacity: 0 } }
 
 .star { position: relative; display: grid; place-items: center; width: 92px; height: 92px; rotate: -9deg; filter: drop-shadow(0 4px 5px rgb(11 6 32 / .5)); transition: scale .15s }
@@ -78,7 +78,7 @@ button.star:hover { scale: 1.09 } button.star:active { scale: .95 }
 .bid { width: 100%; display: flex; gap: 6px; align-items: center; justify-content: space-between }
 .money { display: flex; align-items: center; gap: 0 } .money button { width: 46px; height: 48px; display: grid; place-items: center } .money button:active { scale: .85 }
 .money label { display: flex; align-items: center; gap: 2px; font: 400 30px/1 var(--fat) } .money input { text-align: center; height: 48px; padding-top: 5px; user-select: text; -webkit-user-select: text }
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px } .chips button { background: var(--paper); padding: 10px 13px 7px; min-height: 44px; font-size: 17px; clip-path: polygon(2% 6%, 98% 0, 100% 92%, 0 100%) }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px } .chips button { background: var(--paper); padding: 10px 11px 7px; min-height: 44px; font-size: 16px; white-space: nowrap; clip-path: polygon(2% 6%, 98% 0, 100% 92%, 0 100%) }
 .secret { display: flex; align-items: center; gap: 6px; font-size: 17px } .secret .money label { font-size: 23px } .secret .money button { width: 40px }
 .two { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center } .row { display: flex; gap: 8px; align-items: center; justify-content: center; width: 100% } .row .go { flex: 1; font-size: 24px }
 .code { font: 400 62px/1 var(--fat); letter-spacing: .06em; translate: 0 6px }
@@ -89,7 +89,7 @@ button.star:hover { scale: 1.09 } button.star:active { scale: .95 }
 /* Front page */
 .pitch { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 28px max(26px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; pointer-events: none }
 .pitch > * { pointer-events: auto }
-h1 { font: 400 clamp(44px, 6.4vw, 98px)/.86 var(--fat); color: var(--lemon); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; max-width: 9.5em; text-wrap: balance; rotate: -2deg; filter: drop-shadow(0 6px 10px rgb(11 6 32 / .4)); pointer-events: none }
+h1 { font: 400 clamp(40px, 4.9vw, 84px)/.9 var(--fat); color: var(--lemon); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; text-wrap: balance; rotate: -1deg; filter: drop-shadow(0 6px 10px rgb(11 6 32 / .4)); pointer-events: none }
 .pitch .go { font-size: 34px; padding: 24px 34px 18px; min-height: 80px }
 .empty { display: grid; place-content: center; justify-items: center; gap: 30px } .empty h1 { -webkit-text-stroke: 0; rotate: 0deg }
 
@@ -106,6 +106,7 @@ h1 { font: 400 clamp(44px, 6.4vw, 98px)/.86 var(--fat); color: var(--lemon); -we
 .tags .star { position: absolute; right: -6px; top: -6px } .tags article div { display: flex; gap: 12px; align-items: center; text-align: left; font: 400 25px/1 var(--fat) } .tags article b { font-weight: 400 } .tags .qr { width: 104px }
 
 @media (max-width: 700px) {
+  .chips button { font-size: 15px; padding: 10px 9px 7px }
   .pitch { flex-direction: column; align-items: center; gap: 16px; padding: 0 16px max(20px, env(safe-area-inset-bottom)) } h1 { font-size: 14.2vw; text-align: center; max-width: 6.4em } .pitch .go { font-size: 31px; padding: 21px 28px 15px; min-height: 70px }
   .star { width: 80px; height: 80px } .star b { font-size: 20px } .star b[data-long='1'] { font-size: 17.5px } .star b[data-long='2'] { font-size: 15px } .mine.told { display: none } .bubble { font-size: 18px }
 }

@@ -29,10 +29,14 @@ export const actorsOf = (things: T[], local: Record<string, string> = {}): Actor
   things.map(t => ({ id: t.id, box: t.box, face: t.face, mask: local[t.id] ?? t.mask, awake: t.awake, never: t.never, sold: !!t.sold }))
 
 export function Stall({ slug }: { slug: string }) {
-  const s = useQuery(api.stalls.get, { slug, key: KEY })
-  if (s === undefined) return <main className="view" aria-busy="true" />
+  const s = useQuery(api.stalls.get, { slug, key: KEY }), copy = useMutation(api.stalls.copy), moving = useRef(false), [oops, setOops] = useState('')
+  // A sample belongs to everybody: whoever walks in gets a copy of their own to buy from.
+  const move = !!s?.sample && !new URLSearchParams(location.search).has('tv')
+  useEffect(() => { if (!move || moving.current) return; moving.current = true; copy({ slug, key: KEY }).then(to => go('/' + to + location.search, true), e => setOops(why(e))) }, [move, slug, copy])
+  if (oops) return <main className="view empty"><h1>{oops}</h1><button className="go" onClick={() => go('/')}>Start again</button></main>
+  if (s === undefined || move) return <main className="view" aria-busy="true" />
   if (s === null) return <main className="view empty"><h1>No stall here</h1><button className="go" onClick={() => go('/')}>Wake up my stuff</button></main>
-  return <Open s={s} slug={slug} />
+  return <Open key={slug} s={s} slug={slug} />
 }
 
 function Open({ s, slug }: { s: S; slug: string }) {
@@ -63,9 +67,9 @@ function Open({ s, slug }: { s: S; slug: string }) {
   const met = useRef(false)
   useEffect(() => { const n = q.get('meet'); if (!ready || met.current || n === null) return; met.current = true; const t = s.things.find(x => x.n === Number(n)); history.replaceState({}, '', '/' + slug); if (t) pick(t.id) }, [ready, q, s.things, pick, slug])
 
-  // Back from Stripe's own page.
+  // Back from Stripe's own page, paid or not.
   const back = useAction(api.pay.back)
-  useEffect(() => { const id = q.get('paid'); if (!id) return; history.replaceState({}, '', '/' + slug); back({ session: id }).catch(e => setOops(why(e))) }, [back, q, slug])
+  useEffect(() => { const id = q.get('paid'); if (id || q.has('back')) history.replaceState({}, '', '/' + slug); if (!id) return; back({ session: id }).catch(e => setOops(why(e))) }, [back, q, slug])
 
   // A new answer: say it out loud.
   const said = useRef(new Map(s.haggles.map(h => [h.id as string, h.lines.length])))
@@ -112,7 +116,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
       </header>
 
       {ready && s.things.map(t => !t.never && !t.sold && t.awake && (!thing || thing.id === t.id) && !sharing && (
-        <At key={t.id} id={t.id} spot="star" className={t.id === picked ? 'front' : ''}><Star price={live?.thing === t.id ? live.price : shown(t)} color={t.id === picked ? 'pink' : COLORS[t.n % 3]} label={owner ? `Change the ${t.name}` : t.id === picked ? `Take it at ${rupees(shown(t))}` : `Haggle with the ${t.name}`} onClick={() => star(t)} /></At>
+        <At key={t.id} id={t.id} spot="star" className={t.id === picked ? 'front' : chat?.id === t.id || (live && live.thing !== t.id) ? 'hush' : ''}><Star price={live?.thing === t.id ? live.price : shown(t)} color={t.id === picked ? 'pink' : COLORS[t.n % 3]} label={owner ? `Change the ${t.name}` : t.id === picked ? `Take it at ${rupees(shown(t))}` : `Haggle with the ${t.name}`} onClick={() => star(t)} /></At>
       ))}
       {ready && !sharing && pinned.map((h, i) => (!thing || thing.id === h.thing) && !s.things.find(t => t.id === h.thing)?.sold && (
         <At key={h.id} id={h.thing} spot="pin" className={`p${i % 3}`}><button className="note" onClick={() => pick(h.thing)}><b>{h.mine ? 'You' : h.who}</b> {rupees(h.price)}</button></At>

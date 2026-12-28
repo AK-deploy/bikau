@@ -21,8 +21,9 @@ export const start = internalMutation({
     await limiter.limit(ctx, 'pay', { key: buyer, throws: true })
     await limiter.limit(ctx, 'payAll', { throws: true })
     const code = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000))
-    const id = await ctx.db.insert('holds', { thing: t._id, stall: s._id, haggle, buyer, who: who.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Someone', price: h.price, state: 'starting', code, at: Date.now() })
-    return { id, slug: s.slug, name: t.name, price: h.price }
+    const full = h.price >= t.ask
+    const id = await ctx.db.insert('holds', { full, thing: t._id, stall: s._id, haggle, buyer, who: who.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Someone', price: h.price, state: 'starting', code, at: Date.now() })
+    return { id, slug: s.slug, name: t.name, price: h.price, full }
   },
 })
 export const waiting = internalMutation({ args: { hold: v.id('holds'), session: v.string() }, handler: async (ctx, a) => { await ctx.db.patch(a.hold, { session: a.session }) } })
@@ -35,7 +36,7 @@ export const placed = internalMutation({
     await ctx.db.patch(hold, { state: 'held', intent, card, at: Date.now() })
     // Someone else got it while this card was being typed in: the money goes straight back.
     if (t.sold) return { sell: false, tooLate: true }
-    return { sell: h.price >= t.ask, tooLate: false }
+    return { sell: !!h.full, tooLate: false }
   },
 })
 export const failed = internalMutation({ args: { hold: v.id('holds'), why: v.string() }, handler: async (ctx, a) => { await ctx.db.patch(a.hold, { state: 'failed', why: a.why }) } })

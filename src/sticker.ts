@@ -22,10 +22,14 @@ export function skinOf(photo: HTMLImageElement, at: { x: number; y: number }, r:
 
 /** `photo` may have more pixels than the photo space everything is measured in; `f` is how many more. */
 export function makeParts(photo: HTMLImageElement, mask: HTMLImageElement | null, b: Box, eye: { x: number; y: number }, r: number, photoW: number): Parts {
-  const f = photo.naturalWidth / photoW, w = b.x1 - b.x0, h = b.y1 - b.y0, edge = Math.max(3, Math.min(photoW * 0.006, Math.min(w, h) * 0.07)), pad = Math.ceil(edge * 5), k = Math.min(Math.max(1.2, f), 1300 / Math.max(w, h))
+  const f = photo.naturalWidth / photoW, w = b.x1 - b.x0, h = b.y1 - b.y0, edge = Math.max(3, Math.min(photoW * 0.006, Math.min(w, h) * 0.07)), pad = Math.ceil(edge * 5), k = Math.min(Math.max(1.2, f, 560 / Math.max(w, h)), 1300 / Math.max(w, h))
   const W = (w + pad * 2) * k, H = (h + pad * 2) * k
   const shape = canvas(W, H), s = shape.getContext('2d')!
-  if (mask) s.drawImage(mask, pad * k, pad * k, w * k, h * k)
+  if (mask) {
+    s.imageSmoothingQuality = 'high'; s.drawImage(mask, pad * k, pad * k, w * k, h * k)
+    // The mask is as coarse as the photo Claude saw. Blown up, its soft edge is steepened again, so close-ups look cut with scissors.
+    const m = s.getImageData(0, 0, shape.width, shape.height), steep = Math.max(1, k * 1.3); for (let i = 3; i < m.data.length; i += 4) m.data[i] = (m.data[i] - 128) * steep + 128; s.putImageData(m, 0, 0)
+  }
   else { s.beginPath(); s.roundRect((pad + w * 0.02) * k, (pad + h * 0.02) * k, w * 0.96 * k, h * 0.96 * k, Math.min(w, h) * 0.22 * k); s.fill() }
 
   const tint = (color: string) => { const c = canvas(W, H), g = c.getContext('2d')!; g.drawImage(shape, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, W, H); return c }
