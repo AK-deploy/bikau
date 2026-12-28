@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core'
 const [name, size, path, ...steps] = process.argv.slice(2), [w, h] = size.split('x').map(Number), phone = w < 700
 const b = await chromium.launch({ channel: 'chrome', args: ['--autoplay-policy=no-user-gesture-required'] })
 const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone, storageState: process.env.STATE || undefined })
-const p = await c.newPage(); p.on('console', m => { if (/error|warn/.test(m.type()) && !/onnxruntime/.test(m.text())) console.log(m.type(), m.text().slice(0, 300)) }); p.on('pageerror', e => console.log('PAGE ERROR', e.message)); p.on('requestfailed', r => console.log('failed', r.url().slice(0, 140)))
+const p = await c.newPage(); p.on('console', m => { if (/error|warn/.test(m.type()) && !/onnxruntime|frameProps|Stripe.js|Origin trial/.test(m.text())) console.log(m.type(), m.text().slice(0, 300)) }); p.on('console', m => { if (/^cutter/.test(m.text())) console.log(m.text()) }); p.on('pageerror', e => console.log('PAGE ERROR', e.message)); p.on('requestfailed', r => console.log('failed', r.url().slice(0, 140)))
 await p.goto((process.env.SITE ?? 'http://localhost:5210') + path); let i = 0
 const shot = async () => { const f = `${process.env.OUT ?? 'lab/shots'}/${name}-${i++}.png`; await p.screenshot({ path: f }); console.log(f, p.url()) }
 try { for (const s of steps) {

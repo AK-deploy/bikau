@@ -16,11 +16,12 @@ export function useStage(w: number, h: number, photo: string | null, actors: Act
     const s = new Stage(ref.current, w, h); stage.current = s; (window as unknown as { stage: Stage }).stage = s
     s.calm = calm()
     s.onFrame = () => {
-      const vw = innerWidth, vh = innerHeight
+      const { w: vw, h: vh } = s.size
       for (const p of pins.current) {
         const q = s.where(p.id); if (!q) { p.el.style.opacity = '0'; continue }
         const st = p.el.style, wide = p.w, tall = p.h; let x = 0, y = 0, on = q.awake
-        if (p.spot === 'star') { x = Math.min(vw - wide - 6, Math.max(6, Math.min(q.x1 - wide * 0.3, q.temple + q.eye * 0.62))); y = Math.min(vh - low.current - tall - 6, Math.max(top.current - 8, q.brow.y + (s.focus === p.id ? q.eye * 0.15 : -tall * 0.62))); if (x < q.temple + q.eye * 0.5) y = Math.min(vh - low.current - tall - 6, q.brow.y + q.eye * 1.12) /* no room beside the eye: sit on its cheek */; if (q.x1 < 10 || q.x0 > vw - 10) on = 0; st.transform = `translate(${x}px,${y}px) scale(${on})`; st.opacity = String(on * (1 - Math.min(1, q.gone * 5))); st.visibility = on < 0.05 || q.gone > 0.2 ? 'hidden' : 'visible'; continue }
+        const small = Math.min(1, Math.max(0.78, (q.x1 - q.x0) / 170))
+        if (p.spot === 'star') { x = Math.min(vw - wide - 6, Math.max(6, q.temple + q.eye * 0.62)); y = Math.min(vh - low.current - tall - 6, Math.max(top.current - 8, q.brow.y + (s.focus === p.id ? q.eye * 0.15 : -tall * 0.62))); if (x < q.temple + q.eye * 0.5) y = s.focus === p.id ? vh - low.current - tall * 0.5 : Math.min(vh - low.current - tall - 6, q.mouth.y + q.eye * 0.45) /* no room beside the eye: stick to the card, or sit under the mouth */; if (q.x1 < 10 || q.x0 > vw - 10) on = 0; st.transform = `translate(${x}px,${y}px) scale(${on * (s.focus === p.id ? 1.15 : small)})`; st.opacity = String(on * (1 - Math.min(1, q.gone * 5))); st.visibility = on < 0.05 || q.gone > 0.2 ? 'hidden' : 'visible'; continue }
         if (p.spot === 'pin') { x = Math.min(vw - wide - 8, Math.max(8, (q.x0 + q.x1) / 2 - wide / 2)); y = Math.min(vh - low.current - tall - 8, Math.max(top.current, q.y1 - tall * 0.6)); st.transform = `translate(${x}px,${y}px)`; st.opacity = '1'; continue }
         if (p.spot === 'heart') { st.transform = `translate(${Math.min(vw - wide - 12, Math.max(12, q.mouth.x - wide / 2))}px,${Math.min(vh - low.current - tall - 10, Math.max(top.current, q.mouth.y - q.eye * 0.8 - tall / 2))}px)`; st.opacity = String(Math.min(1, Math.max(0, q.gone * 3 - 1.6))); continue }
         // Speech: over the eyes if there is room, else under the mouth, never off the screen.

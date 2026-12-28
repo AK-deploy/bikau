@@ -18,7 +18,7 @@ const COLORS = ['pink', 'lemon', 'orange'] as const
 export function Front() {
   const s = useQuery(api.stalls.get, { slug: 'van', key: KEY })
   const actors = useMemo(() => actorsOf(s?.things ?? []), [s?.things])
-  const { ref, stage, ready, At, talk, room } = useStage(s?.w ?? 0, s?.h ?? 0, s?.photo ?? null, actors)
+  const { ref, stage, ready, At, talk, room } = useStage(s?.w ?? 0, s?.h ?? 0, s?.fine ?? null, actors)
   const [busy, setBusy] = useState(false), [oops, setOops] = useState('')
   const copy = useMutation(api.stalls.copy), file = useRef<HTMLInputElement>(null)
   const up = useUpload(setBusy, setOops)
@@ -57,7 +57,8 @@ export function useUpload(setBusy: (b: boolean) => void, setOops: (s: string) =>
     setBusy(true); setOops('')
     try {
       const p = await shrink(f).catch(() => { throw { data: 'bad photo' } })
-      go('/' + await create({ photo: (await send(await url({ visitor: KEY }), p.blob)) as Id<'_storage'>, w: p.w, h: p.h, key: KEY }))
+      const [photo, fine] = await Promise.all([p.look, p.fine].map(async x => (x ? ((await send(await url({ visitor: KEY }), x.blob)) as Id<'_storage'>) : undefined)))
+      go('/' + await create({ photo: photo!, fine, w: p.look.w, h: p.look.h, key: KEY }))
     } catch (e) { setOops(why(e)); setBusy(false) }
   }
 }

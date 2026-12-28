@@ -1,0 +1,7 @@
+lab
+notes
+.git
+node_modules
+dist
+public/ort
+.env*

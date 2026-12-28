@@ -32,7 +32,7 @@ things: up to 7 separate physical things a person could pick up and sell second-
 - box: a tight box around its visible part, in absolute pixels of this photo.
 - left_eye, right_eye: where two googly eyes would sit so it looks alive. Use its natural face if it has one (knobs, dials, a lens, the body of a guitar). Both points lie on the thing itself, never on the background, side by side and level with how the thing is tilted.
 - mouth: where its mouth would be, below the eyes, on the thing.
-- eye_size: diameter of one eye in pixels: big enough to be funny, small enough that both fit on the thing without touching.
+- eye_size: diameter of one eye in pixels: big and funny, about a fifth of the thing's width for a wide thing, a third for a narrow one, and both must fit on the thing without touching.
 - price_inr: a fair second-hand asking price in Indian rupees for this object in this state in Delhi.
 - wear: what the photo really shows about its state, under 8 words. If it looks fine, say so. Never guess at what cannot be seen.
 - line: what it shouts to a passer-by, first person, under 9 words, funny and true to this exact object. A never thing says it is not for sale. Name no price.

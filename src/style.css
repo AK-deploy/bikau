@@ -28,7 +28,7 @@ header > *, .right > * { pointer-events: auto }
 /* Words that live beside a thing. Placed by the canvas, every frame. */
 .at { position: absolute; left: 0; top: 0; z-index: 3; will-change: transform; pointer-events: none }
 .at > * { pointer-events: auto }
-.at-star { z-index: 2 } .at-say { z-index: 5; pointer-events: none } .at-say > * { pointer-events: none; animation: speak .22s cubic-bezier(.3, 1.7, .5, 1) }
+.at-star { z-index: 2 } .at-star.front { z-index: 8 } .at-say { z-index: 5; pointer-events: none } .at-say > * { pointer-events: none; animation: speak .22s cubic-bezier(.3, 1.7, .5, 1) }
 @keyframes speak { from { scale: .5; opacity: 0 } }
 
 .star { position: relative; display: grid; place-items: center; width: 92px; height: 92px; rotate: -9deg; filter: drop-shadow(0 4px 5px rgb(11 6 32 / .5)); transition: scale .15s }
@@ -95,7 +95,9 @@ h1 { font: 400 clamp(44px, 6.4vw, 98px)/.86 var(--fat); color: var(--lemon); -we
 
 /* The hall's big screen */
 .tv .bubble { max-width: 620px; font-size: 34px } .tv .star { width: 170px; height: 170px } .tv .star b { font-size: 42px } .tv .star b[data-long='1'] { font-size: 37px } .tv .star b[data-long='2'] { font-size: 32px } .tv .note { font-size: 28px }
-.tv .low { width: auto; left: auto; right: 26px; translate: 0; bottom: 14px; align-items: flex-end } .scan { background: var(--lemon); padding: 18px 18px 14px; text-align: center; clip-path: var(--rip) } .scan .qr { width: 230px } .scan b { font: 400 30px/1 var(--fat); display: block; padding-top: 10px }
+.tv .stage { width: calc(100% - 330px) } .tv header { right: 330px }
+.tv .low { width: 330px; left: auto; right: 0; top: 0; translate: 0; padding: 0; justify-content: center; background: var(--lemon); pointer-events: auto }
+.tv .low .bubble.me { position: absolute; right: 350px; bottom: 26px; margin: 0; width: max-content } .scan { text-align: center; padding: 26px } .scan .qr { width: 278px } .scan b { font: 400 54px/.9 var(--fat); display: block; padding-top: 26px }
 
 /* Paper tags */
 .tags { position: absolute; inset: 0; overflow: auto; background: #fff; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; align-content: start }

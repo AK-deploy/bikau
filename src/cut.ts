@@ -75,9 +75,10 @@ export function fillHole(px: Uint8ClampedArray, w: number, h: number, hole: Uint
 type Placed = { x0: number; y0: number; w: number; h: number; a: Uint8Array }
 /**
  * Two things may both claim the pixels where they overlap. On a table the one whose foot is lower in the photo stands in front,
- * so it keeps them, unless that would eat most of the one behind.
+ * so it keeps them, unless that would eat most of the one behind. Returns the things that lost pixels.
  */
-export function share(list: Placed[]): void {
+export function share(list: Placed[]): Set<Placed> {
+  const lost = new Set<Placed>()
   for (const back of list) for (const front of list) {
     if (front === back || front.y0 + front.h <= back.y0 + back.h) continue
     const both: number[] = []; let mine = 0
@@ -86,6 +87,7 @@ export function share(list: Placed[]): void {
       mine++; const X = x + back.x0 - front.x0, Y = y + back.y0 - front.y0
       if (X >= 0 && Y >= 0 && X < front.w && Y < front.h && front.a[Y * front.w + X]) both.push(p)
     }
-    if (both.length < mine * 0.5) for (const p of both) back.a[p] = 0
+    if (both.length && both.length < mine * 0.5) { for (const p of both) back.a[p] = 0; lost.add(back) }
   }
+  return lost
 }

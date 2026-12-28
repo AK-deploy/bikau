@@ -29,17 +29,19 @@ export const uploadUrl = mutation({
 })
 
 export const create = mutation({
-  args: { photo: v.id('_storage'), w: v.number(), h: v.number(), key: v.string() },
-  handler: async (ctx, { photo, w, h, key }) => {
+  args: { photo: v.id('_storage'), fine: v.optional(v.id('_storage')), w: v.number(), h: v.number(), key: v.string() },
+  handler: async (ctx, { photo, fine, w, h, key }) => {
     if (key.length < 16) throw new ConvexError('bad key')
     if (!(w >= 200 && h >= 200 && w <= 1600 && h <= 1600)) throw new ConvexError('bad photo')
-    const file = await ctx.db.system.get(photo)
-    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.contentType ?? '') || file.size > 4_000_000) throw new ConvexError('bad photo')
+    for (const id of fine ? [photo, fine] : [photo]) {
+      const file = await ctx.db.system.get(id)
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.contentType ?? '') || file.size > 6_000_000) throw new ConvexError('bad photo')
+    }
     await limiter.limit(ctx, 'look', { key, throws: true })
     await limiter.limit(ctx, 'lookAll', { throws: true })
     await reserve(ctx, 'look')
     const slug = await freshSlug(ctx)
-    const stall = await ctx.db.insert('stalls', { slug, ownerHash: await hash(key), photo, w, h, state: 'looking' })
+    const stall = await ctx.db.insert('stalls', { slug, ownerHash: await hash(key), photo, fine, w, h, state: 'looking' })
     await ctx.scheduler.runAfter(0, internal.claude.look, { stall })
     return slug
   },
@@ -55,7 +57,7 @@ export const copy = mutation({
     const from = await bySlug(ctx, slug)
     if (!from || from.state !== 'open' || !DEMOS.has(slug)) throw new ConvexError('not a sample')
     const next = await freshSlug(ctx)
-    const stall = await ctx.db.insert('stalls', { slug: next, ownerHash: await hash(key), photo: from.photo, w: from.w, h: from.h, state: 'open', copyOf: from._id })
+    const stall = await ctx.db.insert('stalls', { slug: next, ownerHash: await hash(key), photo: from.photo, fine: from.fine, w: from.w, h: from.h, state: 'open', copyOf: from._id })
     for (const t of await thingsOf(ctx, from._id)) {
       const { _id, _creationTime, sold, goodbye, ...rest } = t
       const thing = await ctx.db.insert('things', { ...rest, stall })
@@ -87,7 +89,7 @@ export const get = query({
     return {
       slug, owner, state: stall.state, why: stall.why ?? null, w: stall.w, h: stall.h, sample: DEMOS.has(slug), copy: !!stall.copyOf, shop: !!stall.shop,
       pickup: owner || holds.some(h => h.buyer === buyer && h.state === 'charged') ? stall.pickup ?? '' : null,
-      photo: await ctx.storage.getUrl(stall.photo),
+      photo: await ctx.storage.getUrl(stall.photo), fine: await ctx.storage.getUrl(stall.fine ?? stall.photo),
       gossip: gossip.map(g => ({ who: g.who, says: g.says })),
       things: await Promise.all(things.map(async t => ({
         id: t._id, n: t.n, name: t.name, box: t.box, face: t.face, material: t.material, size: t.size, ask: t.ask, wear: t.wear, line: t.line,

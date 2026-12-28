@@ -76,6 +76,7 @@ export class Stage {
   /** Nudges the wide view so a talking thing is on screen, without zooming in. */
   glanceAt(id: string) { const b = this.bodies.get(id); if (b && this.free && !this.held) { this.aim = this.clamp({ x: (b.a.box.x0 + b.a.box.x1) / 2, y: (b.a.box.y0 + b.a.box.y1) / 2, s: this.wide().s }) } }
   cut(c: Cam) { this.cam = { ...c }; this.aim = { ...c }; this.vel = { x: 0, y: 0, s: 0 }; this.free = false }
+  get size() { return { w: this.vw, h: this.vh } }
   camera() { return { ...this.cam } }
 
   private wide(): Cam {
@@ -88,7 +89,7 @@ export class Stage {
     const { x0, y0, x1, y1 } = b.a.box, f = b.a.face, W = this.vw - this.safe.left - this.safe.right, H = this.vh - this.safe.top - this.safe.bottom
     const fit = Math.min((W * 0.86) / (x1 - x0), (H * 0.86) / (y1 - y0)), eyes = Math.min(W, H) * 0.2 / f.eye, base = this.wide().s
     // Close enough to read its face, far enough to see what it is.
-    const s = Math.min(Math.max(fit < eyes ? Math.sqrt(fit * eyes) : eyes, base * 1.12), base * 4.2)
+    const s = Math.min(Math.max(fit < eyes ? Math.sqrt(fit * eyes) : eyes, base * 1.12), base * 3.4)
     // Look at the thing, leaning towards its face when it is too tall to fit.
     const mx = (f.left.x + f.right.x) / 2, my = (f.left.y + f.right.y) / 2, over = Math.min(1, Math.max(0, (Math.max((y1 - y0) / H, (x1 - x0) / W) * s - 0.8) * 1.6))
     const cx = (x0 + x1) / 2 * (1 - over) + mx * over, cy = (y0 + y1) / 2 * (1 - over) + (my + f.eye * 0.5) * over
@@ -96,7 +97,9 @@ export class Stage {
   }
   private clamp(c: Cam): Cam {
     const hw = this.vw / 2 / c.s, hh = this.vh / 2 / c.s, lim = (v: number, h: number, size: number) => (h * 2 >= size ? size / 2 : Math.min(size - h, Math.max(h, v)))
-    return { x: lim(c.x, hw, this.w), y: lim(c.y, hh, this.h), s: c.s }
+    // The card at the bottom hides part of the view, so the camera may look that much past the photo's lower edge.
+    const y = this.focus ? Math.min(this.h - hh + (this.safe.bottom * 0.94) / c.s, Math.max(Math.min(hh, this.h - hh + (this.safe.bottom * 0.94) / c.s), c.y)) : lim(c.y, hh, this.h)
+    return { x: lim(c.x, hw, this.w), y, s: c.s }
   }
   private resize = () => {
     const r = this.el.getBoundingClientRect(); this.vw = r.width || innerWidth; this.vh = r.height || innerHeight; this.dpr = Math.min(2, devicePixelRatio || 1)
@@ -180,6 +183,8 @@ export class Stage {
     g.fillStyle = '#1b1a7a'; g.fillRect(0, 0, this.vw, this.vh)
     if (!this.photo) return
     const o = this.screen(0, 0); g.imageSmoothingQuality = 'high'; g.drawImage(this.photo, o.x, o.y, this.w * o.s, this.h * o.s)
+    const foot = o.y + this.h * o.s
+    if (foot < this.vh) { g.save(); g.translate(o.x, foot * 2 - o.y); g.scale(1, -1); g.drawImage(this.photo, 0, 0, this.w * o.s, this.h * o.s); g.restore() } // past the edge: the photo mirrored, in the dark
     const list = [...this.bodies.values()].sort((a, b) => (b.a.box.x1 - b.a.box.x0) * (b.a.box.y1 - b.a.box.y0) - (a.a.box.x1 - a.a.box.x0) * (a.a.box.y1 - a.a.box.y0) + (a.focus - b.focus) * 1e9)
     for (const b of list) {
       if (!b.parts || (b.a.mask ?? null) !== b.maskUrl) this.build(b)

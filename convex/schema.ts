@@ -10,6 +10,8 @@ export default defineSchema({
     slug: v.string(),
     ownerHash: v.string(),
     photo: v.id('_storage'),
+    // The same picture with more pixels, for close-ups. Claude reads `photo`, whose size its coordinates are in.
+    fine: v.optional(v.id('_storage')),
     w: v.number(), h: v.number(),
     // looking: Claude is still finding things. ready: the owner is setting it up. open: anyone can haggle.
     state: v.union(v.literal('looking'), v.literal('ready'), v.literal('open'), v.literal('shut'), v.literal('failed')),

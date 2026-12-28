@@ -1,14 +1,21 @@
-import type { CutJob } from './cutter.worker'
+import type { ToCut } from './cutter.worker'
 
-export type { CutJob }
-/** Cuts every thing out of the photo in the background. Calls back once for each, in order. */
-export function cutOut(job: CutJob, each: (id: string, png: Blob | null) => void): Promise<void> {
-  return new Promise((ok, no) => {
-    const w = new Worker(new URL('./cutter.worker.ts', import.meta.url), { type: 'module' })
-    const stop = setTimeout(() => { w.terminate(); no(new Error('slow')) }, 90_000)
-    const end = (f: () => void) => { clearTimeout(stop); w.terminate(); f() }
-    w.onmessage = e => { if (e.data.done) end(ok); else if (e.data.error) end(() => no(new Error(e.data.error))); else each(e.data.id, e.data.png) }
-    w.onerror = e => end(() => no(new Error(e.message)))
-    w.postMessage(job)
-  })
+/** Cuts things out of the photo in the background. It looks at the photo while Claude does, so each thing can peel off as it wakes. */
+export class Cutter {
+  private w = new Worker(new URL('./cutter.worker.ts', import.meta.url), { type: 'module' })
+  private sent = new Set<string>()
+  private over = false
+  constructor(photo: Blob, each: (id: string, png: Blob | null) => void, done: (ok: boolean) => void) {
+    const end = (ok: boolean) => { if (this.over) return; this.over = true; clearTimeout(slow); this.w.terminate(); done(ok) }, slow = setTimeout(() => end(false), 120_000)
+    this.w.onmessage = e => {
+      const d = e.data
+      if (d.ms) console.debug('cutter', d.lap ?? 'done', d.ms)
+      if (d.done) end(true); else if (d.error) { console.warn('no cut-outs on this device:', d.error); end(false) } else if (d.id) each(d.id, d.png)
+    }
+    this.w.onerror = () => end(false)
+    this.w.postMessage({ photo })
+  }
+  add(t: ToCut) { if (!this.over && !this.sent.has(t.id)) { this.sent.add(t.id); this.w.postMessage({ thing: t }) } }
+  last() { if (!this.over) this.w.postMessage({ last: true }) }
+  stop() { this.over = true; this.w.terminate() }
 }

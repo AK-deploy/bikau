@@ -7,7 +7,7 @@ import type { Mood } from '../shared/faces'
 import { rupees, split } from '../shared/money'
 import { go } from './App'
 import { Bubble, D, Icon, Rs, Star, why } from './bits'
-import { cutOut } from './cutting'
+import { Cutter } from './cutting'
 import { useGossip } from './gossip'
 import { Haggle } from './Haggle'
 import { KEY } from './me'
@@ -39,7 +39,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
   const q = useMemo(() => new URLSearchParams(location.search), []), tv = q.has('tv')
   const [local, setLocal] = useState<Record<string, string>>({}), [picked, setPicked] = useState<string | null>(null), [boss, setBoss] = useState(!s.copy), [sharing, setSharing] = useState(false), [oops, setOops] = useState('')
   const actors = useMemo(() => actorsOf(s.things, local), [s.things, local])
-  const { ref, stage, ready, At, talk, room } = useStage(s.w, s.h, s.photo, actors)
+  const { ref, stage, ready, At, talk, room } = useStage(s.w, s.h, s.fine, actors)
   const owner = s.owner && boss, looking = s.state === 'looking', thing = s.things.find(t => t.id === picked) ?? null
   const haggle = thing ? s.haggles.find(h => h.thing === thing.id) ?? null : null
   useCuts(s, slug, setLocal)
@@ -112,7 +112,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
       </header>
 
       {ready && s.things.map(t => !t.never && !t.sold && t.awake && (!thing || thing.id === t.id) && !sharing && (
-        <At key={t.id} id={t.id} spot="star"><Star price={live?.thing === t.id ? live.price : shown(t)} color={COLORS[t.n % 3]} label={owner ? `Change the ${t.name}` : t.id === picked ? `Take it at ${rupees(shown(t))}` : `Haggle with the ${t.name}`} onClick={() => star(t)} /></At>
+        <At key={t.id} id={t.id} spot="star" className={t.id === picked ? 'front' : ''}><Star price={live?.thing === t.id ? live.price : shown(t)} color={t.id === picked ? 'pink' : COLORS[t.n % 3]} label={owner ? `Change the ${t.name}` : t.id === picked ? `Take it at ${rupees(shown(t))}` : `Haggle with the ${t.name}`} onClick={() => star(t)} /></At>
       ))}
       {ready && !sharing && pinned.map((h, i) => (!thing || thing.id === h.thing) && !s.things.find(t => t.id === h.thing)?.sold && (
         <At key={h.id} id={h.thing} spot="pin" className={`p${i % 3}`}><button className="note" onClick={() => pick(h.thing)}><b>{h.mine ? 'You' : h.who}</b> {rupees(h.price)}</button></At>
@@ -130,7 +130,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
       <div className="low" ref={panel}>
         {thing && !owner && mine?.says && !thing.sold && <div className={haggle?.thinking ? 'mine' : 'mine told'}><Bubble tone="me" quiet>{mine.says}</Bubble></div>}
         {live && (live.says || live.offer) && <Bubble tone="me" quiet>{live.says} {live.offer ? <b>{rupees(live.offer)}</b> : null}</Bubble>}
-        {tv ? <aside className="scan"><Qr text={`${location.origin}/${slug}`} /><b>Haggle with us</b></aside>
+        {tv ? <aside className="scan"><Qr text={`${location.origin}/${slug}`} /><b>Come haggle with us</b></aside>
           : looking ? <p className="waking" role="status">{s.things.length ? `${s.things.length} awake` : 'Shh. Waking them up'}</p>
           : s.state === 'failed' ? <div className="card"><p>{s.why === 'empty' || s.why === 'refused' ? 'Nothing here to sell' : 'That did not work'}</p><button className="go" onClick={() => go('/')}>Try another photo</button></div>
           : sharing ? <Share s={s} slug={slug} owner={owner} />
@@ -154,16 +154,23 @@ function OpenUp({ slug, oops, opened }: { slug: string; oops: (s: string) => voi
 
 /** Cuts the things out of the photo on the owner's device, shows each at once, and saves it for the buyers. */
 function useCuts(s: S, slug: string, show: (f: (m: Record<string, string>) => Record<string, string>) => void) {
-  const url = useMutation(api.stalls.uploadUrl), keep = useMutation(api.stalls.saveMask), begun = useRef(false)
-  const need = s.owner && !s.copy && s.state !== 'looking' && s.state !== 'failed' && s.things.some(t => !t.mask)
+  const url = useMutation(api.stalls.uploadUrl), keep = useMutation(api.stalls.saveMask), [cutter, setCutter] = useState<Cutter | null>(null), ended = useRef(false)
+  const need = s.owner && !s.copy && s.state !== 'failed' && (s.state === 'looking' || s.things.some(t => !t.mask)), photo = s.photo
+  const begun = useRef(false), made = useRef(new Map<string, Blob>())
   useEffect(() => {
-    if (!need || begun.current || !s.photo) return
+    if (!need || begun.current || !photo) return
     begun.current = true
-    const things = s.things.filter(t => !t.mask).map(t => ({ id: t.id as string, box: t.box, mid: { x: (t.face.left.x + t.face.right.x) / 2, y: (t.face.left.y + t.face.right.y) / 2 }, mouth: t.face.mouth }))
-    fetch(s.photo).then(r => r.blob()).then(photo => cutOut({ photo, things }, async (id, png) => {
-      if (!png) return
-      const u = URL.createObjectURL(png); show(m => ({ ...m, [id]: u }))
-      try { await keep({ slug, key: KEY, thing: id as Id<'things'>, mask: (await send(await url({ visitor: KEY }), png)) as Id<'_storage'> }) } catch (e) { console.warn('cut-out not saved', e) }
-    })).catch(e => console.warn('no cut-outs on this device', e))
-  }, [need, s, slug, url, keep, show])
+    const save = async () => {
+      await Promise.all([...made.current].map(async ([id, png]) => {
+        try { await keep({ slug, key: KEY, thing: id as Id<'things'>, mask: (await send(await url({ visitor: KEY }), png)) as Id<'_storage'> }) } catch (e) { console.warn('cut-out not saved', e) }
+      }))
+    }
+    fetch(photo).then(r => r.blob()).then(b => setCutter(new Cutter(b, (id, png) => { if (!png) return; made.current.set(id, png); const u = URL.createObjectURL(png); show(m => ({ ...m, [id]: u })) }, () => void save()))).catch(() => {})
+  }, [need, photo, slug, url, keep, show])
+  useEffect(() => {
+    if (!cutter) return
+    for (const t of s.things) if (!t.mask) cutter.add({ id: t.id, box: t.box, mid: { x: (t.face.left.x + t.face.right.x) / 2, y: (t.face.left.y + t.face.right.y) / 2 }, mouth: t.face.mouth })
+    if (s.state !== 'looking' && !ended.current) { ended.current = true; cutter.last() }
+  }, [cutter, s.things, s.state])
+  useEffect(() => () => cutter?.stop(), [cutter])
 }

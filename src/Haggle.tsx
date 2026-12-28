@@ -7,7 +7,7 @@ import { D, Icon, Money, Rs, why } from './bits'
 import { KEY, recall, save } from './me'
 import type { H, S, T } from './Stall'
 
-const OPENERS = ['Any damage?', 'I’ll take you everywhere', 'Student hoon yaar']
+const OPENERS = ['Any damage?', 'I’ll love you', 'Student hoon']
 
 export function Haggle({ t, h, s, slug, beBoss }: { t: T; h: H | null; s: S; slug: string; beBoss: (() => void) | null }) {
   const start = Math.round((t.ask * 0.75) / 50) * 50 || t.ask
