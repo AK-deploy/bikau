@@ -5,7 +5,8 @@ import { clean, pick, share, soften } from './cut'
 env.allowLocalModels = true
 env.allowRemoteModels = false
 env.localModelPath = '/models/'
-env.backends.onnx.wasm!.wasmPaths = self.location.origin + '/ort/'
+env.useWasmCache = false
+env.backends.onnx.wasm!.wasmPaths = { mjs: self.location.origin + '/ort/ort-wasm-simd-threaded.asyncify.mjs' }
 const ID = 'slimsam'
 
 type P = { x: number; y: number }
@@ -20,6 +21,8 @@ let ready: Promise<{ img: RawImage; process: Proc; sam: Sam; seen: object }> | n
 let line: Promise<unknown> = Promise.resolve()
 
 async function look(photo: Blob) {
+  const zipped = await fetch('/ort/ort.bin'); if (!zipped.ok || !zipped.body) throw new Error('runtime ' + zipped.status)
+  env.backends.onnx.wasm!.wasmBinary = await new Response(zipped.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const [model, proc] = await Promise.all([SamModel.from_pretrained(ID, { dtype: 'q8' }), AutoProcessor.from_pretrained(ID)])
   const img = (await RawImage.fromBlob(photo)).rgb(), process = proc as unknown as Proc, sam = model as unknown as Sam
   const seen = await sam.get_image_embeddings(await process(img))
