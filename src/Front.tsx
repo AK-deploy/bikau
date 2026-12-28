@@ -5,6 +5,7 @@ import type { Id } from '../convex/_generated/dataModel'
 import { go } from './App'
 import { Bubble, D, Icon, Star, why } from './bits'
 import { useGossip } from './gossip'
+import { useBand } from './useBand'
 import { KEY } from './me'
 import { actorsOf } from './Stall'
 import { send, shrink } from './upload'
@@ -23,6 +24,7 @@ export function Front() {
   const copy = useMutation(api.stalls.copy), file = useRef<HTMLInputElement>(null)
   const up = useUpload(setBusy, setOops)
   const line = useGossip(s?.things, s?.gossip, ready && !busy, talk, id => stage.current?.glanceAt(id), id => stage.current?.mood(id, 'calm'))
+  useBand(s?.things, ready && !busy, !!line)
   useEffect(() => { room(76, innerWidth < 700 ? 210 : 150); if (stage.current) stage.current.drift = innerWidth < innerHeight ? 0.2 : 0 }, [ready])
 
   const meet = useCallback(async (id: string | null) => {

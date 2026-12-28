@@ -16,6 +16,7 @@ import { Setup, Till } from './Owner'
 import { Qr, Share } from './Share'
 import type { Actor } from './stage'
 import { send } from './upload'
+import { useBand } from './useBand'
 import { useStage } from './useStage'
 import { unlock } from './voice'
 
@@ -96,6 +97,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
   }, [liveKey, tv])
 
   const chat = useGossip(s.things, s.gossip, ready && !looking && !thing && !live && !sharing, talk, id => stage.current?.glanceAt(id), id => stage.current?.mood(id, 'calm'))
+  useBand(s.things, ready && s.state !== 'failed', !!chat || !!thing || !!live)
   const pinned = s.holds.filter(h => h.state === 'held'), earned = s.things.reduce((a, t) => a + (t.sold ? split(t.sold.price).owner : 0), 0)
   const last = haggle?.lines.filter(l => l.by === 'thing').at(-1), mine = haggle?.lines.filter(l => l.by === 'buyer').at(-1)
   // Its sticker is also a button: tapping it takes the thing at the price it wants now.

@@ -199,6 +199,8 @@ export function setMuted(m: boolean): void {
   if (bus) bus.gain.setTargetAtTime(m ? 0 : 1, sharedCtx ? sharedCtx.currentTime : 0, 0.02)
 }
 export function isMuted(): boolean { return muted }
+/** Where the voices come out, so the band goes through the same mute button and compressor. */
+export function shared(): { ctx: AudioContext; out: AudioNode } | null { const c = audioCtx(); return c ? { ctx: c, out: getBus(c) } : null }
 
 function getNoise(c: BaseAudioContext): AudioBuffer {
   if (!noiseBuf || noiseCtx !== c) {
