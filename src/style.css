@@ -1,0 +1,112 @@
+/* Bikau is stickers on a photograph. Fluorescent shop card, marker-pen ink, white die-cut edges. The photo is the page. */
+:root {
+  --ink: #1b1a7a; --pink: #ff2e88; --hot: #e3126d; --lemon: #e4ff1a; --orange: #ff7a1a; --paper: #fffdf6;
+  --shadow: 0 2px 0 rgb(11 6 32 / .25), 0 10px 22px rgb(11 6 32 / .38);
+  --fat: 'Modak', 'Arial Black', sans-serif; --pen: 'Kalam', 'Comic Neue', cursive;
+  --rip: polygon(0 7px, 9% 1px, 27% 5px, 48% 0, 71% 6px, 90% 2px, 100% 8px, calc(100% - 4px) 46%, 100% calc(100% - 7px), 84% calc(100% - 1px), 62% calc(100% - 6px), 39% 100%, 17% calc(100% - 5px), 3px calc(100% - 1px), 4px 52%);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+html, body, #root { height: 100% }
+body { background: var(--ink); color: var(--ink); font: 700 19px/1.25 var(--pen); overflow: hidden; -webkit-font-smoothing: antialiased }
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; border-radius: 0 }
+button, a { cursor: pointer; color: inherit; text-decoration: none; touch-action: manipulation }
+button:disabled { cursor: default }
+:focus-visible { outline: 4px solid var(--orange); outline-offset: 3px }
+
+.view { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none }
+.stage { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: pointer; opacity: 0; transition: opacity .5s }
+[data-ready] .stage { opacity: 1 }
+
+header { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 14px 0; pointer-events: none }
+header > *, .right > * { pointer-events: auto }
+.right { display: flex; gap: 10px; align-items: center }
+.logo { font: 400 34px/1 var(--fat); color: var(--pink); -webkit-text-stroke: 8px var(--paper); paint-order: stroke fill; filter: drop-shadow(0 3px 4px rgb(11 6 32 / .45)); rotate: -4deg; padding: 6px 10px }
+.round { width: 48px; height: 48px; flex: none; display: grid; place-items: center; background: var(--paper); clip-path: polygon(8% 14%, 40% 2%, 78% 6%, 98% 34%, 94% 76%, 68% 98%, 26% 95%, 2% 66%); transition: scale .12s }
+.round:active { scale: .92 }
+.till { font: 400 30px/1 var(--fat); background: var(--lemon); padding: 9px 14px 6px; clip-path: var(--rip); rotate: 2deg }
+
+/* Words that live beside a thing. Placed by the canvas, every frame. */
+.at { position: absolute; left: 0; top: 0; z-index: 3; will-change: transform; pointer-events: none }
+.at > * { pointer-events: auto }
+.at-star { z-index: 2 } .at-say { z-index: 5; pointer-events: none } .at-say > * { pointer-events: none; animation: speak .22s cubic-bezier(.3, 1.7, .5, 1) }
+@keyframes speak { from { scale: .5; opacity: 0 } }
+
+.star { position: relative; display: grid; place-items: center; width: 92px; height: 92px; rotate: -9deg; filter: drop-shadow(0 4px 5px rgb(11 6 32 / .5)); transition: scale .15s }
+.at-star:nth-of-type(even) .star { rotate: 7deg }
+button.star:hover { scale: 1.09 } button.star:active { scale: .95 }
+.star > i { position: absolute; inset: 0; background: var(--c, var(--pink)) }
+.star.lemon { --c: var(--lemon) } .star.orange { --c: var(--orange) }
+.star b { position: relative; font: 400 23px/1 var(--fat); letter-spacing: .01em; color: var(--paper); translate: 0 2px }
+.star b[data-long='1'] { font-size: 20px } .star b[data-long='2'] { font-size: 17.5px }
+.rs { white-space: nowrap } .rs i { font: 700 .86em/1 var(--pen); -webkit-text-stroke: .045em currentColor; position: static; margin-right: .04em }
+.star .rs i { position: static; background: none; inset: auto }
+.star.lemon b, .star.orange b { color: var(--ink) }
+.star s { position: absolute; top: -12px; left: 50%; translate: -50% 0; font: 700 21px/1 var(--pen); color: var(--paper); background: var(--ink); padding: 4px 8px 2px; animation: old 1.5s forwards }
+.star .slap { animation: slap .42s cubic-bezier(.2, 1.9, .4, 1) }
+@keyframes slap { from { scale: 2.1; rotate: 40deg; opacity: 0 } }
+@keyframes old { 60% { opacity: 1; translate: -50% 0 } to { opacity: 0; translate: -50% -34px; rotate: -14deg } }
+
+.bubble { position: relative; width: max-content; max-width: min(330px, 78vw); color: var(--ink); filter: drop-shadow(0 4px 6px rgb(11 6 32 / .4)) }
+.bubble > span { display: block; background: var(--paper); padding: 13px 18px 10px; clip-path: var(--rip); text-wrap: pretty }
+.bubble::after { content: ''; position: absolute; left: var(--tail, 30px); top: calc(100% - 7px); width: 20px; height: 22px; background: var(--paper); clip-path: polygon(0 0, 100% 0, 18% 100%) }
+[data-tail=up] .bubble::after { top: auto; bottom: calc(100% - 7px); clip-path: polygon(0 100%, 100% 100%, 18% 0) }
+.bubble.me { align-self: flex-end; margin: 0 6px 12px auto; max-width: min(270px, 66vw) } .bubble.me > span { background: var(--ink); color: var(--paper) }
+.bubble.me::after { left: auto; right: 26px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 82% 100%) }
+.mine { display: flex; align-self: stretch }
+.dots { display: inline-flex; gap: 7px; padding: 7px 4px } .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--ink); animation: dot .9s infinite alternate } .dots i:nth-child(2) { animation-delay: .2s } .dots i:nth-child(3) { animation-delay: .4s }
+@keyframes dot { to { translate: 0 -7px; opacity: .35 } }
+
+.note { display: block; background: #fff27a; padding: 14px 14px 9px; font-size: 18px; box-shadow: var(--shadow); rotate: -3deg; white-space: nowrap; animation: pin .4s cubic-bezier(.2, 1.7, .4, 1) }
+.note::before { content: ''; position: absolute; top: -7px; left: 50%; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9cc6, var(--pink) 45%, #a00a4c); box-shadow: 0 3px 3px rgb(11 6 32 / .4) }
+.p1 .note { rotate: 4deg; margin-top: -34px } .p2 .note { rotate: -7deg; margin-top: 34px }
+@keyframes pin { from { scale: 1.9; opacity: 0 } }
+.sold { display: block; font: 400 34px/1 var(--fat); color: var(--paper); rotate: -8deg } 
+.letter { width: min(290px, 72vw); background: var(--paper); padding: 20px 20px 14px; font-weight: 400; font-size: 19px; line-height: 1.32; box-shadow: var(--shadow); rotate: -2deg }
+
+/* The bottom of the screen: one card at a time. */
+.low { position: absolute; z-index: 7; left: 50%; translate: -50% 0; bottom: 0; width: min(480px, 100%); padding: 0 10px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; pointer-events: none }
+.low > * { pointer-events: auto }
+.card { width: 100%; background: var(--lemon); clip-path: var(--rip); padding: 20px 18px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; animation: up .3s cubic-bezier(.2, 1.4, .4, 1) }
+@keyframes up { from { translate: 0 40px; opacity: 0 } }
+.card p { font-size: 22px } .card small { font: 400 16px/1.2 var(--pen) } em[role=alert] { font-style: normal; background: var(--ink); color: var(--paper); padding: 5px 12px 2px }
+.go { font: 400 27px/1 var(--fat); color: var(--paper); background: var(--hot); padding: 17px 24px 13px; min-height: 56px; display: inline-flex; gap: 12px; align-items: center; justify-content: center; clip-path: polygon(1% 8%, 34% 0, 70% 6%, 99% 1%, 100% 90%, 66% 100%, 30% 94%, 0 99%); transition: scale .12s, background .2s }
+.go:hover { background: #cf0b60 } .go:active { scale: .96 } .go:disabled { background: #8d8aa8 }
+.go svg { margin: -6px 0 -2px } .go.small { font-size: 22px; min-height: 48px; padding: 14px 20px 10px } .go.second { background: var(--ink) }
+.thin { display: inline-flex; gap: 7px; align-items: center; min-height: 44px; padding: 4px 10px; font-size: 18px; border-bottom: 3px solid var(--ink) } .thin.on { border: 0 }
+.line { width: 100%; min-width: 0; height: 48px; padding: 6px 6px 0; border-bottom: 4px solid var(--ink); font-size: 21px; outline-offset: 0; user-select: text; -webkit-user-select: text } .line::placeholder { color: var(--ink); opacity: .55 }
+.talk { width: 100%; display: flex; gap: 8px; align-items: center } .talk .round { background: var(--ink); color: var(--paper) }
+.bid { width: 100%; display: flex; gap: 6px; align-items: center; justify-content: space-between }
+.money { display: flex; align-items: center; gap: 0 } .money button { width: 46px; height: 48px; display: grid; place-items: center } .money button:active { scale: .85 }
+.money label { display: flex; align-items: center; gap: 2px; font: 400 30px/1 var(--fat) } .money input { text-align: center; height: 48px; padding-top: 5px; user-select: text; -webkit-user-select: text }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px } .chips button { background: var(--paper); padding: 10px 13px 7px; min-height: 44px; font-size: 17px; clip-path: polygon(2% 6%, 98% 0, 100% 92%, 0 100%) }
+.secret { display: flex; align-items: center; gap: 6px; font-size: 17px } .secret .money label { font-size: 23px } .secret .money button { width: 40px }
+.two { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center } .row { display: flex; gap: 8px; align-items: center; justify-content: center; width: 100% } .row .go { flex: 1; font-size: 24px }
+.code { font: 400 62px/1 var(--fat); letter-spacing: .06em; translate: 0 6px }
+.qr { display: block; width: 190px; line-height: 0 } .qr svg { width: 100%; height: auto }
+.oops { background: var(--ink); color: var(--paper); padding: 8px 16px 5px; margin-top: 8px }
+.waking { font: 400 30px/1 var(--fat); color: var(--paper); padding: 0 0 22px; text-shadow: 0 2px 10px rgb(11 6 32 / .8) }
+
+/* Front page */
+.pitch { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 0 28px max(26px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; pointer-events: none }
+.pitch > * { pointer-events: auto }
+h1 { font: 400 clamp(44px, 6.4vw, 98px)/.86 var(--fat); color: var(--lemon); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; max-width: 9.5em; text-wrap: balance; rotate: -2deg; filter: drop-shadow(0 6px 10px rgb(11 6 32 / .4)); pointer-events: none }
+.pitch .go { font-size: 34px; padding: 24px 34px 18px; min-height: 80px }
+.empty { display: grid; place-content: center; justify-items: center; gap: 30px } .empty h1 { -webkit-text-stroke: 0; rotate: 0deg }
+
+/* The hall's big screen */
+.tv .bubble { max-width: 620px; font-size: 34px } .tv .star { width: 170px; height: 170px } .tv .star b { font-size: 42px } .tv .star b[data-long='1'] { font-size: 37px } .tv .star b[data-long='2'] { font-size: 32px } .tv .note { font-size: 28px }
+.tv .low { width: auto; left: auto; right: 26px; translate: 0; bottom: 14px; align-items: flex-end } .scan { background: var(--lemon); padding: 18px 18px 14px; text-align: center; clip-path: var(--rip) } .scan .qr { width: 230px } .scan b { font: 400 30px/1 var(--fat); display: block; padding-top: 10px }
+
+/* Paper tags */
+.tags { position: absolute; inset: 0; overflow: auto; background: #fff; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; align-content: start }
+.tags nav { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center }
+.tags article { position: relative; border: 5px solid var(--pink); padding: 14px; display: grid; gap: 8px; justify-items: center; text-align: center; break-inside: avoid } .tags canvas { width: 100%; height: auto }
+.tags .star { position: absolute; right: -6px; top: -6px } .tags article div { display: flex; gap: 12px; align-items: center; text-align: left; font: 400 25px/1 var(--fat) } .tags article b { font-weight: 400 } .tags .qr { width: 104px }
+
+@media (max-width: 700px) {
+  .pitch { flex-direction: column; align-items: center; gap: 16px; padding: 0 16px max(20px, env(safe-area-inset-bottom)) } h1 { font-size: 14.2vw; text-align: center; max-width: 6.4em } .pitch .go { font-size: 31px; padding: 21px 28px 15px; min-height: 70px }
+  .star { width: 80px; height: 80px } .star b { font-size: 20px } .star b[data-long='1'] { font-size: 17.5px } .star b[data-long='2'] { font-size: 15px } .mine.told { display: none } .bubble { font-size: 18px }
+}
+@media (max-height: 620px) { .card { gap: 8px; padding: 14px 16px 12px } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important } }
+@media print { body { overflow: visible } .tags { position: static } .tags nav { display: none } * { print-color-adjust: exact; -webkit-print-color-adjust: exact } }

@@ -31,11 +31,11 @@ export const say = mutation({
     await reserve(ctx, 'say')
     const line = { by: 'buyer' as const, says: clean, ...(bid === undefined ? {} : { offer: bid }) }
     if (!h) {
-      const id = await ctx.db.insert('haggles', { thing, stall: stall._id, buyer, price: t.ask, turn: 1, agreed: false, final: false, thinking: true, lines: [line] })
+      const id = await ctx.db.insert('haggles', { thing, stall: stall._id, buyer, price: t.ask, turn: 1, agreed: false, final: false, thinking: true, at: Date.now(), lines: [line] })
       await ctx.scheduler.runAfter(0, internal.claude.say, { haggle: id })
       return id
     }
-    await ctx.db.patch(h._id, { thinking: true, agreed: false, turn: h.turn + 1, price: Math.min(h.price, t.ask), lines: [...h.lines, line].slice(-24) })
+    await ctx.db.patch(h._id, { thinking: true, at: Date.now(), agreed: false, turn: h.turn + 1, price: Math.min(h.price, t.ask), lines: [...h.lines, line].slice(-24) })
     await ctx.scheduler.runAfter(0, internal.claude.say, { haggle: h._id })
     return h._id
   },
@@ -71,7 +71,7 @@ export const answer = internalMutation({
     // The words were written before the arithmetic. If the arithmetic said yes and the words did not, the thing says yes too.
     const met = !!now.offer && now.offer >= h.price
     const says = r.agreed && !met && a.yes ? `${a.says} ${a.yes}` : a.says
-    await ctx.db.patch(h._id, { thinking: false, price: r.price, agreed: r.agreed, final: r.final, lines: [...h.lines, { by: 'thing', says, price: r.price, mood: r.agreed ? 'laughing' : a.mood, moved: a.moved }] })
+    await ctx.db.patch(h._id, { thinking: false, at: Date.now(), price: r.price, agreed: r.agreed, final: r.final, lines: [...h.lines, { by: 'thing', says, price: r.price, mood: r.agreed ? 'laughing' : a.mood, moved: a.moved }] })
   },
 })
 

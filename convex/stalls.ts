@@ -39,7 +39,7 @@ export const create = mutation({
     await limiter.limit(ctx, 'lookAll', { throws: true })
     await reserve(ctx, 'look')
     const slug = await freshSlug(ctx)
-    const stall = await ctx.db.insert('stalls', { slug, ownerHash: await hash(key), photo, w, h, state: 'looking', visits: 0 })
+    const stall = await ctx.db.insert('stalls', { slug, ownerHash: await hash(key), photo, w, h, state: 'looking' })
     await ctx.scheduler.runAfter(0, internal.claude.look, { stall })
     return slug
   },
@@ -55,7 +55,7 @@ export const copy = mutation({
     const from = await bySlug(ctx, slug)
     if (!from || from.state !== 'open' || !DEMOS.has(slug)) throw new ConvexError('not a sample')
     const next = await freshSlug(ctx)
-    const stall = await ctx.db.insert('stalls', { slug: next, ownerHash: await hash(key), photo: from.photo, w: from.w, h: from.h, state: 'open', copyOf: from._id, visits: 0 })
+    const stall = await ctx.db.insert('stalls', { slug: next, ownerHash: await hash(key), photo: from.photo, w: from.w, h: from.h, state: 'open', copyOf: from._id })
     for (const t of await thingsOf(ctx, from._id)) {
       const { _id, _creationTime, sold, goodbye, ...rest } = t
       const thing = await ctx.db.insert('things', { ...rest, stall })
@@ -101,7 +101,11 @@ export const get = query({
         code: owner || h.buyer === buyer ? h.code : null, card: h.buyer === buyer ? h.card ?? null : null,
       })),
       haggles: haggles.filter(h => h.buyer === buyer).map(h => ({ id: h._id, thing: h.thing, price: h.price, turn: h.turn, agreed: h.agreed, final: h.final, thinking: h.thinking, lines: h.lines })),
-      heard: owner ? haggles.filter(h => h.buyer !== buyer && h.lines.length).slice(-20).map(h => ({ thing: h.thing, says: h.lines.filter(l => l.by === 'buyer').at(-1)?.says ?? '', offer: h.lines.filter(l => l.offer).at(-1)?.offer ?? null })) : [],
+      // What other buyers are saying right now, for the owner's screen only.
+      heard: owner ? haggles.filter(h => h.buyer !== buyer && h.lines.length).sort((a, b) => b.at - a.at).slice(0, 12).map(h => {
+        const mine = h.lines.filter(l => l.by === 'thing').at(-1), theirs = h.lines.filter(l => l.by === 'buyer').at(-1)
+        return { id: h._id, thing: h.thing, at: h.at, says: theirs?.says ?? '', offer: theirs?.offer ?? null, thinking: h.thinking, reply: h.thinking ? null : mine?.says ?? null, mood: mine?.mood ?? null, price: h.price }
+      }) : [],
     }
   },
 })

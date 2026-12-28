@@ -19,7 +19,6 @@ export default defineSchema({
     copyOf: v.optional(v.id('stalls')),
     shop: v.optional(v.boolean()),
     subscription: v.optional(v.string()),
-    visits: v.number(),
   }).index('by_slug', ['slug']).index('by_subscription', ['subscription']),
 
   things: defineTable({
@@ -47,7 +46,7 @@ export default defineSchema({
 
   haggles: defineTable({
     thing: v.id('things'), stall: v.id('stalls'), buyer: v.string(),
-    price: v.number(), turn: v.number(), agreed: v.boolean(), final: v.boolean(), thinking: v.boolean(),
+    price: v.number(), turn: v.number(), agreed: v.boolean(), final: v.boolean(), thinking: v.boolean(), at: v.number(),
     lines: v.array(v.object({
       by: v.union(v.literal('buyer'), v.literal('thing')), says: v.string(),
       offer: v.optional(v.number()), price: v.optional(v.number()), mood: v.optional(v.string()), moved: v.optional(v.number()),
