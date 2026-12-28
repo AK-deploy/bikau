@@ -10,3 +10,4 @@ dist
 lab/
 notes/
 public/ort/
+.vitest/
