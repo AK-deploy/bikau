@@ -4,7 +4,7 @@ const [site, path, label, shop] = process.argv.slice(2), b = await chromium.laun
 p.setDefaultTimeout(15000)
 try {
   await p.goto(site + path); await p.waitForSelector('[data-ready]')
-  if (shop) await p.click(shop)
+  if (shop) for (const x of shop.split(' >> ')) await p.click(x)
   else {
     await p.waitForTimeout(1200); await p.click('.at-star.front button'); await p.fill('.card input[aria-label="Your name"]', 'Meera'); await p.click('.card .thin')
   }
