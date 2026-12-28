@@ -31,7 +31,7 @@ export function useStage(w: number, h: number, photo: string | null, actors: Act
           if (q.x1 < 10 || q.x0 > vw - 10) on = 0
           st.transform = `translate(${x}px,${y}px) scale(${on * k})`; st.opacity = String(on * (1 - Math.min(1, q.gone * 5))); st.visibility = on < 0.05 || q.gone > 0.2 ? 'hidden' : 'visible'; continue
         }
-        if (p.spot === 'pin') { x = Math.min(vw - wide - 8, Math.max(8, (q.x0 + q.x1) / 2 - wide / 2)); y = Math.min(vh - low.current - tall - 8, Math.max(top.current, q.y1 - tall * 0.6)) - p.n * tall * 0.86; st.transform = `translate(${x}px,${y}px)`; st.opacity = '1'; continue }
+        if (p.spot === 'pin') { x = Math.min(vw - wide - 8, Math.max(8, (q.x0 + q.x1) / 2 - wide / 2)); y = Math.min(vh - low.current - tall - 8, Math.max(top.current, q.y1 - tall * 0.6)) - p.n * 46; st.transform = `translate(${x}px,${y}px)`; st.opacity = '1'; continue }
         if (p.spot === 'heart') { st.transform = `translate(${Math.min(vw - wide - 12, Math.max(12, q.mouth.x - wide / 2))}px,${Math.min(vh - low.current - tall - 10, Math.max(top.current, q.mouth.y - q.eye * 0.8 - tall / 2))}px)`; st.opacity = String(Math.min(1, Math.max(0, q.gone * 3 - 1.6))); continue }
         // Speech: over the eyes if there is room, else under the mouth, never off the screen.
         const over = q.brow.y - tall - 20, under = q.mouth.y + q.eye * 0.7 + 14, up = over >= top.current || under + tall > vh - low.current - 8

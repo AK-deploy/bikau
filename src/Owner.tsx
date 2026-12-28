@@ -39,7 +39,7 @@ export function Till({ t, s, slug }: { t: T; s: S; slug: string }) {
       {holds.length ? holds.map((h, i) => (
         <div className="row" key={h.id}>
           <b>{h.mine ? 'You' : h.who}</b>
-          <button className={i ? 'go small second' : 'go'} disabled={!!busy} onClick={() => run(h.id, () => sell({ slug, key: KEY, hold: h.id as Id<'holds'> }))}>{busy === h.id ? 'Charging' : <>Sell for <Rs n={h.price} /></>}</button>
+          <button className={i ? 'go small second' : 'go'} disabled={!!busy} onClick={() => run(h.id, () => sell({ slug, key: KEY, hold: h.id as Id<'holds'> }))}>{busy === h.id ? 'Charging' : <>Sell <Rs n={h.price} /></>}</button>
           <button className="round" aria-label={`Say no to ${h.who}`} disabled={!!busy} onClick={() => run(h.id, () => refuse({ slug, key: KEY, hold: h.id as Id<'holds'> }))}><Icon d={D.close} /></button>
         </div>
       )) : <p>{t.talking ? `${t.talking} haggling now` : 'No offers yet'}</p>}
