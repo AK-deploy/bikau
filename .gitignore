@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+!.env.example
+.convex
+.vercel
+.DS_Store
+*.log
+lab/
+notes/
