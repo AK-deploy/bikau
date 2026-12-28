@@ -142,7 +142,7 @@ export const goodbye = internalAction({
     try {
       const r = await new Anthropic({ maxRetries: 2, timeout: 40_000 }).beta.messages.create({
         model: MODEL, max_tokens: 2000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: 'low' },
-        messages: [{ role: 'user', content: `You are a ${c.name} (${c.wear}). You have just been sold off your owner's second-hand stall in Delhi to ${JSON.stringify(c.who)}, after this talk:\n${c.lines.map(l => (l.by === 'thing' ? 'You: ' : 'Buyer: ') + l.says).join('\n')}\n\nWrite the note you leave on the empty spot for your old owner. 20 to 35 words, first person, funny and a little sad, true to this object. Do not invent what you did together, only what any owner of a ${c.name} would recognise. No price, no greeting line, no signature. Only the note.` }],
+        messages: [{ role: 'user', content: `You are a ${c.name} (${c.wear}). You have just been sold off your owner's second-hand stall in Delhi to ${JSON.stringify(c.who)}, after this talk:\n${c.lines.map(l => (l.by === 'thing' ? 'You: ' : 'Buyer: ') + l.says).join('\n')}\n\nWrite the note you leave on the empty spot for your old owner. 20 to 35 words, first person, funny and a little sad, true to this object. Do not invent what you did together, only what any owner of a ${c.name} would recognise. No price, no greeting line, no signature. Call the buyer by name or "they"; never guess he or she from a name. Only the note.` }],
       })
       const text = r.content.map(b => (b.type === 'text' ? b.text : '')).join('').trim()
       await ctx.runMutation(internal.haggles.sayGoodbye, { thing, text: r.stop_reason === 'end_turn' ? text.slice(0, 320) : '', microdollars: cost(r.usage) })
