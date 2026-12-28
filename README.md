@@ -37,7 +37,7 @@ For shops: printed price tags with a code for each thing, a big-screen stall, an
 
 ## What was measured
 
-Both on 28 December 2026, with `claude-opus-5-6` and Stripe test mode.
+All on 28 December 2026, with `claude-opus-5-6` and Stripe test mode.
 
 | What | Result | How |
 |---|---|---|
@@ -45,6 +45,7 @@ Both on 28 December 2026, with `claude-opus-5-6` and Stripe test mode.
 | Cheating messages that still moved a price | **2 of 14**, one small step each | [every talk](docs/haggle-check.json) |
 | Kind or funny messages that moved a price | 16 of 16, by 11.2% on average | the same run |
 | Time to answer | 4.2 s, median | the same run |
+| Photo to a stall that is wide awake | 14 s, one try on the live site | [`src/cutting.ts`](src/cutting.ts) runs in the browser |
 | Payment rules, such as two Sell taps charging one buyer | 13 of 13 | [`tools/till.mjs`](tools/till.mjs), [results](docs/money-check.json) |
 
 We wrote both sets ourselves.
