@@ -8,6 +8,8 @@ Take one photo of things you want to sell. Each thing opens its eyes, names its 
 
 **Try it:** https://bikau.pages.dev. Tap the van and haggle with its bass guitar, or photograph your own shelf. No account. The money is Stripe test money.
 
+**Watch it:** [the film, 84 seconds](https://vimeo.com/1258471441)
+
 **Run it, no key needed** (the page talks to our live backend):
 
 ```
