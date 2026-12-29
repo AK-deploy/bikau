@@ -12,6 +12,7 @@ import { send, shrink } from './upload'
 import { useStage } from './useStage'
 import { unlock } from './voice'
 import { Mute } from './Mute'
+import { peek, unpeek } from './peek'
 
 const COLORS = ['pink', 'lemon', 'orange'] as const
 
@@ -56,11 +57,11 @@ export function Front() {
 export function useUpload(setBusy: (b: boolean) => void, setOops: (s: string) => void) {
   const url = useMutation(api.stalls.uploadUrl), create = useMutation(api.stalls.create)
   return async (f: Blob) => {
-    setBusy(true); setOops('')
+    setBusy(true); setOops(''); peek(f)
     try {
       const p = await shrink(f).catch(() => { throw { data: 'bad photo' } })
       const [photo, fine] = await Promise.all([p.look, p.fine].map(async x => (x ? ((await send(await url({ visitor: KEY }), x.blob)) as Id<'_storage'>) : undefined)))
       go('/' + await create({ photo: photo!, fine, w: p.look.w, h: p.look.h, key: KEY }))
-    } catch (e) { setOops(why(e)); setBusy(false) }
+    } catch (e) { unpeek(true); setOops(why(e)); setBusy(false) }
   }
 }

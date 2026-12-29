@@ -19,6 +19,7 @@ import { send } from './upload'
 import { useBand } from './useBand'
 import { useStage } from './useStage'
 import { unlock } from './voice'
+import { unpeek } from './peek'
 
 export type S = NonNullable<FunctionReturnType<typeof api.stalls.get>>
 export type T = S['things'][number]
@@ -48,6 +49,7 @@ function Open({ s, slug }: { s: S; slug: string }) {
   const owner = s.owner && boss, looking = s.state === 'looking', thing = s.things.find(t => t.id === picked) ?? null
   const haggle = thing ? s.haggles.find(h => h.thing === thing.id) ?? null : null
   useCuts(s, slug, setLocal)
+  useEffect(() => { if (ready || s.state === 'failed') unpeek() }, [ready, s.state])
 
   // Words and buttons take the bottom of the screen; the camera frames what is left.
   const panel = useRef<HTMLDivElement>(null)
